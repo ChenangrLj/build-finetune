@@ -1,0 +1,40 @@
+name: Build FineTune PR 482
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Clone FineTune and checkout PR 482
+        run: |
+          git clone https://github.com/ronitsingh10/FineTune.git
+          cd FineTune
+          git fetch origin pull/482/head:pr-482
+          git checkout pr-482
+
+      - name: Build Universal App
+        working-directory: FineTune
+        run: |
+          xcodebuild \
+            -project FineTune.xcodeproj \
+            -scheme FineTune \
+            -configuration Release \
+            -derivedDataPath build \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM=""
+
+      - name: Package App
+        working-directory: FineTune
+        run: |
+          ditto -c -k --keepParent build/Build/Products/Release/FineTune.app FineTune-PR482.zip
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FineTune-PR482
+          path: FineTune/FineTune-PR482.zip
